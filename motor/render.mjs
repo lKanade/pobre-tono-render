@@ -17,6 +17,13 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import puppeteer from 'puppeteer-core';
 
+// Anotaciones de GitHub Actions: el log completo pide auth, pero las
+// anotaciones ::error::/::notice:: se leen por la API pública del check-run.
+const esc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const anotar = (nivel, titulo, msg) => { if (process.env.GITHUB_ACTIONS) console.log(`::${nivel} title=${titulo}::${esc(msg)}`); };
+process.on('unhandledRejection', e => { anotar('error', 'render', (e && e.stack) || e); console.error(e); process.exit(1); });
+anotar('notice', 'render-inicio', `node ${process.version} argv=${process.argv.slice(2).join(' ')}`);
+
 const repoDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
@@ -73,6 +80,14 @@ const intentos = esShell
   : [{ headless: true, args: baseArgs },
      { headless: 'shell', args: baseArgs }];
 console.log(`Chromium: ${exe || '(PATH)'} shell=${esShell}`);
+anotar('notice', 'chromium', `exe=${exe} shell=${esShell} existe=${exe ? fs.existsSync(exe) : '?'}`);
+if (exe && process.env.GITHUB_ACTIONS) {
+  const { execFileSync } = await import('child_process');
+  for (const [cmd, a] of [[exe, ['--version']], ['ldd', [exe]]]) {
+    try { anotar('notice', cmd, execFileSync(cmd, a, { encoding: 'utf8' }).split('\n').filter(l => /not found|Chrome|Chromium/.test(l)).join(' | ') || 'sin faltantes'); }
+    catch (e) { anotar('error', cmd, e.message); }
+  }
+}
 let browser = null, ultimoError = null;
 for (const intento of intentos) {
   try {
@@ -82,6 +97,7 @@ for (const intento of intentos) {
   } catch (e) {
     ultimoError = e;
     console.error(`Fallo lanzando con headless=${JSON.stringify(intento.headless)}: ${e.message}`);
+    anotar('error', 'launch', `headless=${JSON.stringify(intento.headless)} exe=${exe} :: ${e.message}`);
   }
 }
 if (!browser) {
