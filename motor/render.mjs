@@ -21,6 +21,7 @@ import puppeteer from 'puppeteer-core';
 // anotaciones ::error::/::notice:: se leen por la API pública del check-run.
 const esc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 const anotar = (nivel, titulo, msg) => { if (process.env.GITHUB_ACTIONS) console.log(`::${nivel} title=${titulo}::${esc(msg)}`); };
+process.on('uncaughtException', e => { anotar('error', 'uncaught', (e && e.stack) || e); console.error(e); process.exit(1); });
 process.on('unhandledRejection', e => { anotar('error', 'render', (e && e.stack) || e); console.error(e); process.exit(1); });
 anotar('notice', 'render-inicio', `node ${process.version} argv=${process.argv.slice(2).join(' ')}`);
 
@@ -104,16 +105,19 @@ if (!browser) {
   console.error('No se pudo lanzar Chromium. Último error:', ultimoError && ultimoError.stack);
   process.exit(1);
 }
+anotar('notice', 'etapa', 'lanzado, creando pagina');
 const page = await browser.newPage();
 await page.setViewport({ width: W, height: H });
-page.on('pageerror', e => console.error('[pageerror]', e.message));
+page.on('pageerror', e => { console.error('[pageerror]', e.message); anotar('error', 'pageerror', e.message); });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error(`[console.${m.type()}]`, m.text()); });
 page.on('requestfailed', r => console.error('[requestfailed]', r.url(), r.failure() && r.failure().errorText));
 
 const relHtml = path.relative(repoDir, path.join(sketchDir, escena.html.split('?')[0]));
 const query = escena.html.includes('?') ? escena.html.split('?')[1] + '&' : '';
+anotar('notice', 'etapa', 'goto ' + relHtml);
 await page.goto(`http://127.0.0.1:${port}/${relHtml}?${query}w=${W}&h=${H}`, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction('window.ready === true', { timeout: 30000 });
+anotar('notice', 'etapa', 'escena lista');
 
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 const ff = spawn('ffmpeg', ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
