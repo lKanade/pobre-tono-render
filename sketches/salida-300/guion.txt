@@ -1,0 +1,39 @@
+LA SALIDA 300 NO EXISTE — Parte 1 (terror A/B, 89 s, 720x1280)
+Calidad: motor mejorado v2 (Three.js), render por escenas en GitHub Actions.
+
+GUION (narracion en segunda persona, voz grave pausada)
+0:00 Si tu GPS marca la Salida 300, no la tomes.
+0:06 Esa salida no existe en ningun mapa.
+0:10 Manejas solo, de noche, carretera mojada.
+0:15 Algo corre entre los pinos, a tu velocidad.
+0:20 Bajas la velocidad para perderlo.
+0:24 Error: entre mas lento, mas se acerca.
+0:29 Aceleras hasta que el motor grita.
+0:33 Y aparece adelante, esperandote.
+0:38 El letrero pasa otra vez: SALIDA 300.
+0:42 El mismo letrero. El mismo kilometro.
+0:47 El GPS recalcula, y te regresa a la salida.
+0:52 Como si no hubiera otro destino.
+0:56 Los faros parpadean. Una. Dos. Tres veces.
+1:01 Al encender, ya esta en tu carril.
+1:06 Frenas. El silencio dura demasiado.
+1:10 Miras el retrovisor: ya va sentado atras.
+1:15 Respira en tu cuello. Aun no te toca.
+1:20 Elige: A, apagas y esperas al amanecer, con eso atras.
+1:25 B, sigues sin mirar atras. Vota.
+
+DESCRIPCION
+Si tu GPS marca la Salida 300, NO la tomes. Esa salida no existe... pero algo ya va sentado atras. Vota A o B: la Parte 2 sigue la opcion ganadora.
+#terror #historiasdeterror #miedo #tupeoreleccion #animacion #mexico
+
+COMENTARIO FIJADO
+Vota: A) apagas el coche y esperas al amanecer con eso atras. B) sigues manejando sin mirar el retrovisor. La Parte 2 se hace con la opcion que gane.
+
+SUBIDA
+- Manual, con etiqueta de IA siempre.
+- OJO: @tupeor.eleccion ya es la cuenta de Tono y Maru; esta historia va en una cuenta de terror propia (nueva o la que Adrian decida), no mezclada con pareja ni con Anonim Person.
+
+RENDER EN GITHUB (para recibir el video aqui en el chat)
+1. Pegar render-con-release.yml.txt completo sobre .github/workflows/render.yml en lKanade/pobre-tono-render (85 lineas; agrega permisos contents:write, decodifica el audio y publica el MP4 como asset de un Release publico).
+2. Actions -> Render sketch -> Run workflow -> sketch: salida-300, resolucion: 540x960.
+3. Al cerrar en success, el MP4 queda en https://github.com/lKanade/pobre-tono-render/releases (asset salida-300-final.mp4, descarga directa sin login) y Muse lo baja de ahi y te lo pasa aqui adjunto.
