@@ -1,0 +1,346 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:#0b0d18;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// «¿300 o 600?» — presentadora original Vera, garaje neón, PIXELADO REAL:
+// la escena 3D se renderiza a un render target de 180x320 y se escala con
+// nearest-neighbor + posterizado. HUD y subtítulos van nítidos encima en 2D.
+const q=new URLSearchParams(location.search);
+const W=parseInt(q.get('w')||'540'),H=parseInt(q.get('h')||'960'),DUR=89.92;
+const OFFSETS=[0.0, 9.99, 19.98, 29.97, 39.96, 49.96, 59.95, 69.94, 79.93];
+const OFFSET=OFFSETS[(parseInt(q.get('escena')||'1')-1)]||0;
+const TL=[{"start": 0.35, "end": 4.625, "pose": "cross", "hud": "", "bars": false, "focus": "both", "text": "¿300 o 600? Solo puedes elegir una.", "voiceStart": 0.35, "voiceDur": 3.575, "card": false}, {"start": 4.625, "end": 9.894, "pose": "finger", "hud": "", "bars": false, "focus": "none", "text": "Soy Vera, la del taller. Antes de comprar por ego, escucha.", "voiceStart": 4.625, "voiceDur": 4.619, "card": false}, {"start": 9.894, "end": 12.58, "pose": "pointL", "hud": "01 · CIUDAD", "bars": true, "focus": "300", "text": "Bloque uno: la ciudad.", "voiceStart": 9.894, "voiceDur": 2.136, "card": false}, {"start": 12.58, "end": 17.935, "pose": "open", "hud": "01 · CIUDAD", "bars": true, "focus": "300", "text": "La 300 es ligera, se mete entre coches y perdona.", "voiceStart": 12.58, "voiceDur": 4.705, "card": false}, {"start": 17.935, "end": 23.044, "pose": "shrug", "hud": "01 · CIUDAD", "bars": true, "focus": "600", "text": "La 600 en tráfico... es un horno con clutch.", "voiceStart": 17.935, "voiceDur": 4.409, "card": false}, {"start": 23.044, "end": 25.98, "pose": "pointR", "hud": "02 · CARRETERA", "bars": true, "focus": "600", "text": "Bloque dos: la carretera.", "voiceStart": 23.044, "voiceDur": 2.386, "card": false}, {"start": 25.98, "end": 31.553, "pose": "open", "hud": "02 · CARRETERA", "bars": true, "focus": "600", "text": "Ahí la 600 respira: rebases cortos, sin ir forzada.", "voiceStart": 25.98, "voiceDur": 4.923, "card": false}, {"start": 31.553, "end": 36.751, "pose": "wink", "hud": "02 · CARRETERA", "bars": true, "focus": "300", "text": "La 300 llega... pidiendo perdón en cada subida.", "voiceStart": 31.553, "voiceDur": 4.498, "card": false}, {"start": 36.751, "end": 39.645, "pose": "cross", "hud": "03 · CARTERA", "bars": true, "focus": "both", "text": "Bloque tres: tu cartera.", "voiceStart": 36.751, "voiceDur": 2.344, "card": false}, {"start": 39.645, "end": 45.505, "pose": "pointR", "hud": "03 · CARTERA", "bars": true, "focus": "600", "text": "La 600 gasta más en gasolina, llantas y mantenimiento.", "voiceStart": 39.645, "voiceDur": 5.209, "card": false}, {"start": 45.505, "end": 51.171, "pose": "wink", "hud": "03 · CARTERA", "bars": true, "focus": "300", "text": "La 300 te deja para gasolina... y para tacos. Prioridades.", "voiceStart": 45.505, "voiceDur": 4.966, "card": false}, {"start": 51.171, "end": 53.982, "pose": "finger", "hud": "04 · APRENDER", "bars": true, "focus": "both", "text": "Bloque cuatro: aprender.", "voiceStart": 51.171, "voiceDur": 2.261, "card": false}, {"start": 53.982, "end": 59.802, "pose": "serious", "hud": "04 · APRENDER", "bars": true, "focus": "both", "text": "Empezando, la 300 enseña. La 600 castiga.", "voiceStart": 53.982, "voiceDur": 5.12, "card": false}, {"start": 59.802, "end": 65.388, "pose": "serious", "hud": "04 · APRENDER", "bars": true, "focus": "600", "text": "Un error de muñeca en la 600 no avisa dos veces.", "voiceStart": 59.802, "voiceDur": 4.736, "card": false}, {"start": 65.388, "end": 72.75, "pose": "open", "hud": "VEREDICTO", "bars": false, "focus": "both", "text": "Veredicto: ciudad y diario, 300. Carretera y experiencia, 600.", "voiceStart": 65.388, "voiceDur": 6.662, "card": false}, {"start": 72.75, "end": 77.37, "pose": "finger", "hud": "VEREDICTO", "bars": false, "focus": "none", "text": "No compres la que impresiona. Compra la que vas a usar.", "voiceStart": 72.75, "voiceDur": 3.92, "card": false}, {"start": 77.37, "end": 82.669, "pose": "open", "hud": "¿300 O 600?", "bars": false, "focus": "both", "text": "Ahora tú: ¿300 o 600? Vota en comentarios.", "voiceStart": 77.37, "voiceDur": 4.649, "card": false}, {"start": 82.669, "end": 86.919, "pose": "wink", "hud": "¿300 O 600?", "bars": false, "focus": "none", "text": "Y si elegiste por ego... ya sé quién eres.", "voiceStart": 82.669, "voiceDur": 3.599, "card": false}, {"start": 86.919, "end": 89.719, "pose": "cross", "hud": "", "bars": false, "focus": "both", "text": "", "voiceStart": 86.919, "voiceDur": 0, "card": true}];
+const PW=180,PH=320;
+const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});
+renderer.setSize(W,H);renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const rt=new THREE.WebGLRenderTarget(PW,PH,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+const quadScene=new THREE.Scene();
+const quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const quadMat=new THREE.ShaderMaterial({
+ uniforms:{t:{value:rt.texture}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`varying vec2 v;uniform sampler2D t;
+  void main(){vec3 c=texture2D(t,v).rgb;
+   c=floor(c*14.0+0.5)/14.0;
+   float vig=smoothstep(1.25,0.45,length(v-0.5)*1.6);
+   gl_FragColor=vec4(c*(0.72+0.28*vig),1.0);}`});
+quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),quadMat));
+const out=document.createElement('canvas');out.width=W;out.height=H;
+const ctx=out.getContext('2d');
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x10131f);
+scene.fog=new THREE.Fog(0x10131f,14,30);
+const camera=new THREE.PerspectiveCamera(44,W/H,0.1,80);
+scene.add(new THREE.HemisphereLight(0xbcd4ff,0x1a1426,1.15));
+const key=new THREE.SpotLight(0xfff0d8,300,36,0.8,0.6,1.6);
+key.position.set(2.5,7.5,7);key.castShadow=true;
+key.shadow.mapSize.set(512,512);key.shadow.bias=-0.003;
+scene.add(key);scene.add(key.target);
+const neonL=new THREE.PointLight(0x2ee6d6,26,18,1.8);neonL.position.set(-4.6,4,2);scene.add(neonL);
+const neonR=new THREE.PointLight(0xff4d8d,26,18,1.8);neonR.position.set(4.6,4,2);scene.add(neonR);
+const MAT={};
+function mat(c,r=0.8,m=0,e=0){const k=c+'_'+r+'_'+m+'_'+e;
+ if(!MAT[k])MAT[k]=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,
+  emissive:e?c:0x000000,emissiveIntensity:e});return MAT[k];}
+const GEO={sph:new THREE.SphereGeometry(1,18,14),box:new THREE.BoxGeometry(1,1,1),
+ rbox:new RoundedBoxGeometry(1,1,1,2,0.09),
+ cyl:new THREE.CylinderGeometry(1,1,1,16),cone:new THREE.ConeGeometry(1,1,16),
+ tor:new THREE.TorusGeometry(1,0.3,8,22)};
+function mesh(g,c,x=0,y=0,z=0,sx=1,sy=1,sz=1,r=0.8,m=0,e=0){
+ const o=new THREE.Mesh(GEO[g],mat(c,r,m,e));o.position.set(x,y,z);o.scale.set(sx,sy,sz);
+ o.castShadow=true;o.receiveShadow=true;return o;}
+function group(x=0,y=0,z=0){const g=new THREE.Group();g.position.set(x,y,z);return g;}
+function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;
+ fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);
+ t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;return t;}
+
+// ---------- garaje neón ----------
+const garage=group();
+{
+ const wall=mesh('box',0x232838,0,3.6,-3.1,15,8.5,0.3,0.95);wall.castShadow=false;garage.add(wall);
+ const floor=mesh('box',0x171a26,0,-0.62,1.8,15,0.25,11,0.35,0.25);floor.castShadow=false;garage.add(floor);
+ for(let i=0;i<9;i++)garage.add(mesh('box',i%2?0x2c3247:0x343b54,0,0.6+i*0.62,-2.92,7.6,0.5,0.06,0.55,0.5));
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.25),
+  new THREE.MeshBasicMaterial({map:canvasTex(720,160,(x)=>{
+   x.fillStyle='#12141f';x.fillRect(0,0,720,160);
+   x.strokeStyle='#ff4d8d';x.lineWidth=7;x.strokeRect(12,12,696,136);
+   x.fillStyle='#2ee6d6';x.textAlign='center';x.font='900 84px monospace';
+   x.fillText('TALLER VERA',360,108);})}));
+ sign.position.set(0,6.55,-2.9);garage.add(sign);
+ garage.add(mesh('box',0x2ee6d6,-4.9,3.4,-2.85,0.12,6.4,0.08,0.4,0,1.6));
+ garage.add(mesh('box',0xff4d8d,4.9,3.4,-2.85,0.12,6.4,0.08,0.4,0,1.6));
+ garage.add(mesh('box',0xffb03a,0,5.72,-2.85,9.9,0.1,0.08,0.4,0,1.2));
+ const cab=group(-4.35,0,-1.6);cab.add(mesh('rbox',0xc22e3a,0,0.95,0,1.25,1.9,0.8,0.45,0.4));
+ for(let i=0;i<4;i++){cab.add(mesh('box',0x8f1f29,0,0.38+i*0.42,0.42,1.05,0.3,0.04,0.5,0.4));
+  cab.add(mesh('box',0xd8dee2,0,0.38+i*0.42,0.46,0.6,0.06,0.04,0.3,0.8));}
+ garage.add(cab);
+ for(let i=0;i<3;i++){const t=mesh('tor',0x14151c,4.45,0.42+i*0.62,-1.7,0.52,0.52,0.85,0.95);
+  t.rotation.x=Math.PI/2;garage.add(t);
+  garage.add(mesh('cyl',0x9aa4ae,4.45,0.42+i*0.62,-1.7,0.3,0.2,0.3,0.35,0.8));}
+ garage.add(mesh('cyl',0x2456a8,-4.6,0.75,-0.4,0.42,1.5,0.42,0.5,0.4));
+ garage.add(mesh('cyl',0x2ee6d6,-4.6,1.52,-0.4,0.43,0.06,0.43,0.4,0,0.7));
+ for(const x of[-2.8,0,2.8]){garage.add(mesh('cyl',0x222222,x,7.4,-0.6,0.03,1.4,0.03,0.6));
+  garage.add(mesh('cone',0x2a2f42,x,6.75,-0.6,0.5,0.55,0.5,0.5,0.5));
+  garage.add(mesh('sph',0xffd9a0,x,6.52,-0.6,0.16,0.16,0.16,0.4,0,1.8));}
+ for(const x of[-2.6,2.6])garage.add(mesh('box',0xffb03a,x,-0.48,0.6,0.09,0.02,5.4,0.7));
+}
+scene.add(garage);
+
+// ---------- moto estilizada ----------
+function bike(color,scale){
+ const g=group();const dark=0x17181f,chrome=0xb9c2cc;
+ const wheel=(x)=>{const w=group(x,0.52,0);
+  w.add(mesh('tor',dark,0,0,0,0.52,0.52,0.55,0.95));
+  const disc=mesh('cyl',chrome,0,0,0,0.3,0.14,0.3,0.3,0.85);disc.rotation.x=Math.PI/2;w.add(disc);
+  for(let i=0;i<5;i++){const s=mesh('box',chrome,0,0,0.02,0.09,0.92,0.05,0.35,0.8);
+   s.rotation.z=i*Math.PI/5;w.add(s);}
+  return w;};
+ g.add(wheel(-1.05));g.add(wheel(1.05));
+ const arm=mesh('box',dark,-0.55,0.62,0,1.15,0.16,0.14,0.6,0.4);arm.rotation.z=0.1;g.add(arm);
+ g.add(mesh('rbox',0x3a3f4a,0.05,0.62,0,0.85,0.62,0.5,0.45,0.7));
+ const cover=mesh('cyl',chrome,0.05,0.62,0.28,0.24,0.1,0.24,0.3,0.9);cover.rotation.x=Math.PI/2;g.add(cover);
+ const tank=mesh('rbox',color,0.32,1.18,0,1.05,0.5,0.55,0.28,0.25);tank.rotation.z=-0.1;g.add(tank);
+ const seat=mesh('rbox',dark,-0.55,1.24,0,0.95,0.24,0.42,0.85);seat.rotation.z=0.09;g.add(seat);
+ const tail=mesh('rbox',color,-1.12,1.34,0,0.55,0.3,0.4,0.3,0.2);tail.rotation.z=0.38;g.add(tail);
+ g.add(mesh('box',0xff3344,-1.38,1.42,0,0.12,0.16,0.3,0.4,0,1.4));
+ const fair=mesh('rbox',color,0.95,1.22,0,0.62,0.85,0.52,0.3,0.2);fair.rotation.z=-0.42;g.add(fair);
+ const lamp=mesh('rbox',0xfff2c4,1.24,1.38,0,0.2,0.3,0.44,0.25,0,1.9);lamp.rotation.z=-0.42;g.add(lamp);
+ const shield=mesh('box',0x9fd4e8,1.02,1.78,0,0.5,0.55,0.04,0.15,0.3);shield.rotation.z=-0.5;
+ shield.material=new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:0.15,metalness:0.3,
+  transparent:true,opacity:0.55});g.add(shield);
+ for(const dz of[-0.14,0.14]){const f=mesh('cyl',chrome,1.02,0.95,dz,0.055,1.35,0.055,0.3,0.9);
+  f.rotation.z=0.42;g.add(f);}
+ const bar=mesh('cyl',dark,0.72,1.62,0,0.045,0.85,0.045,0.6,0.5);bar.rotation.x=Math.PI/2;g.add(bar);
+ for(const dz of[-0.48,0.48])g.add(mesh('rbox',dark,0.66,1.82,dz,0.1,0.22,0.3,0.5,0.4));
+ const ex=mesh('cyl',chrome,-0.75,0.48,0.3,0.13,1.15,0.13,0.25,0.9);ex.rotation.z=Math.PI/2-0.12;g.add(ex);
+ const tip=mesh('cyl',dark,-1.32,0.55,0.3,0.1,0.1,0.1,0.6);tip.rotation.z=Math.PI/2;g.add(tip);
+ const stripe=mesh('box',0xffffff,0.32,1.3,0.29,0.95,0.12,0.02,0.4);stripe.rotation.z=-0.1;g.add(stripe);
+ g.scale.setScalar(scale);
+ return g;
+}
+const bike300=bike(0x12b5a5,0.98);bike300.position.set(-2.55,0.08,-0.2);bike300.rotation.y=0.58;scene.add(bike300);
+const bike600=bike(0xe63b2e,1.18);bike600.position.set(2.55,0.08,-0.2);bike600.rotation.y=-0.58;scene.add(bike600);
+function ring(x,c){const r=mesh('tor',c,x,0.12,-0.2,1.25,1.25,0.1,0.5,0,1.3);
+ r.rotation.x=Math.PI/2;r.castShadow=false;scene.add(r);return r;}
+const ring300=ring(-2.5,0x2ee6d6),ring600=ring(2.5,0xff4d8d);
+for(const [x,c] of [[-2.55,0x2ee6d6],[2.55,0xff4d8d]]){
+ scene.add(mesh('rbox',0x232838,x,-0.22,-0.2,3.1,0.56,1.7,0.5,0.4));
+ scene.add(mesh('box',c,x,0.08,0.68,3.1,0.09,0.06,0.4,0,1.2));
+}
+
+// ---------- presentadora original Vera (gótica, inspirada sin copiar) ----------
+const vera=group(0,-0.48,0.85);vera.scale.setScalar(0.97);
+const skin=0xf6d9c8,hairC=0xd9d0be,black=0x191a20,silver=0xc9d2dc;
+let armL,armR,foreL,foreR,head,mouth,eyeL,eyeR,browL,browR,bodyG;
+{
+ bodyG=group();vera.add(bodyG);
+ for(const s of[-1,1]){
+  bodyG.add(mesh('cyl',skin,s*0.21,0.78,0,0.16,1.15,0.16,0.75));
+  bodyG.add(mesh('cyl',black,s*0.21,0.42,0,0.175,0.62,0.175,0.9));
+  bodyG.add(mesh('rbox',black,s*0.21,0.1,0.14,0.3,0.2,0.62,0.55));
+  bodyG.add(mesh('box',silver,s*0.21,0.72,0.17,0.34,0.07,0.05,0.3,0.9));
+ }
+ const skirt=mesh('cone',black,0,1.62,0,0.78,0.85,0.62,0.95);skirt.rotation.x=Math.PI;bodyG.add(skirt);
+ const hem=mesh('tor',0x2a2c36,0,1.28,0,0.72,0.72,0.5,0.95);hem.rotation.x=Math.PI/2;bodyG.add(hem);
+ bodyG.add(mesh('cyl',0x23242e,0,2.02,0,0.47,0.3,0.4,0.7));
+ for(let i=-4;i<=4;i++){const a=i*0.24;
+  bodyG.add(mesh('cyl',silver,Math.sin(a)*0.47,2.02,Math.cos(a)*0.4,0.045,0.24,0.045,0.3,0.9));}
+ for(let i=0;i<7;i++){const a=-0.9+i*0.3;
+  bodyG.add(mesh('tor',silver,Math.sin(a)*0.52,1.82-Math.cos(a*1.4)*0.08,Math.cos(a)*0.42,
+   0.055,0.055,0.35,0.3,0.9));}
+ bodyG.add(mesh('rbox',skin,0,2.42,0,0.72,0.62,0.44,0.8));
+ bodyG.add(mesh('rbox',black,0,2.52,0.1,0.78,0.5,0.4,0.85));
+ for(const s of[-1,1]){
+  const flap=mesh('rbox',black,s*0.42,2.5,0.16,0.34,0.78,0.14,0.8);flap.rotation.z=s*0.12;bodyG.add(flap);
+  bodyG.add(mesh('sph',silver,s*0.3,2.68,0.34,0.05,0.05,0.05,0.3,0.9));
+ }
+ const choker=mesh('tor',black,0,2.88,0,0.24,0.24,0.4,0.8);choker.rotation.x=Math.PI/2;bodyG.add(choker);
+ bodyG.add(mesh('sph',silver,0,2.72,0.3,0.07,0.09,0.05,0.25,0.95));
+ for(let i=0;i<5;i++){const a=-0.7+i*0.35;
+  bodyG.add(mesh('tor',silver,Math.sin(a)*0.27,2.8-Math.cos(a)*0.05,Math.cos(a)*0.24,
+   0.04,0.04,0.35,0.3,0.9));}
+ function arm(side){
+  const sh=group(side*0.5,2.72,0.05);bodyG.add(sh);
+  sh.add(mesh('sph',black,0,0,0,0.24,0.24,0.24,0.85));
+  sh.add(mesh('cyl',black,0,-0.34,0,0.155,0.68,0.155,0.85));
+  const fo=group(0,-0.68,0);sh.add(fo);
+  fo.add(mesh('cyl',skin,0,-0.3,0,0.13,0.6,0.13,0.8));
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+   fo.add(mesh('tor',silver,Math.cos(a)*0.16,-0.52,Math.sin(a)*0.16,0.04,0.04,0.35,0.3,0.9));}
+  fo.add(mesh('sph',skin,0,-0.68,0.02,0.15,0.18,0.13,0.8));
+  return {sh,fo};
+ }
+ const aL=arm(-1),aR=arm(1);armL=aL.sh;foreL=aL.fo;armR=aR.sh;foreR=aR.fo;
+ head=group(0,3.42,0.02);bodyG.add(head);
+ head.add(mesh('cyl',skin,0,-0.42,0,0.17,0.4,0.17,0.8));
+ head.add(mesh('sph',skin,0,0,0,0.52,0.58,0.48,0.72));
+ head.add(mesh('sph',0xf2b8a0,-0.3,-0.16,0.42,0.13,0.09,0.06,0.9));
+ head.add(mesh('sph',0xf2b8a0,0.3,-0.16,0.42,0.13,0.09,0.06,0.9));
+ const nose=mesh('cone',0xe8bda6,0,-0.08,0.5,0.07,0.14,0.07,0.8);nose.rotation.x=Math.PI/2;head.add(nose);
+ function eye(s){
+  const e=group(s*0.2,0.08,0.44);head.add(e);
+  e.add(mesh('sph',0xffffff,0,0,0,0.115,0.15,0.06,0.35));
+  e.add(mesh('sph',0x3a2b4d,0,0,0.045,0.065,0.095,0.04,0.3));
+  e.add(mesh('sph',0x111111,0,0,0.075,0.035,0.055,0.03,0.3));
+  e.add(mesh('sph',0xffffff,0.03,0.045,0.1,0.025,0.025,0.02,0.3));
+  for(let i=-1;i<=1;i++){const l=mesh('box',0x14141a,i*0.07,0.15,0.03,0.035,0.11,0.02,0.8);
+   l.rotation.z=-i*0.5;e.add(l);}
+  return e;
+ }
+ eyeL=eye(-1);eyeR=eye(1);
+ browL=mesh('box',0x4a4038,-0.2,0.32,0.46,0.24,0.045,0.03,0.8);head.add(browL);
+ browR=mesh('box',0x4a4038,0.2,0.32,0.46,0.24,0.045,0.03,0.8);head.add(browR);
+ mouth=mesh('sph',0x7a3040,0,-0.32,0.45,0.07,0.028,0.04,0.55);head.add(mouth);
+ for(const s of[-1,1]){
+  head.add(mesh('tor',0x14141a,s*0.2,0.08,0.53,0.17,0.145,0.14,0.45,0.3));
+  head.add(mesh('box',0x14141a,s*0.42,0.14,0.28,0.04,0.04,0.55,0.5));
+ }
+ head.add(mesh('box',0x14141a,0,0.14,0.53,0.16,0.04,0.03,0.5));
+ // pelo platinado: flequillo sobre cejas, mechones fuera del plano facial
+ head.add(mesh('sph',hairC,0,0.2,-0.1,0.58,0.62,0.55,0.85));
+ const fringe=mesh('rbox',hairC,0,0.5,0.32,0.95,0.26,0.3,0.85);fringe.rotation.x=0.25;head.add(fringe);
+ for(const s of[-1,1]){
+  const lock=mesh('rbox',hairC,s*0.53,-0.55,0.1,0.24,1.9,0.3,0.88);lock.rotation.z=s*0.05;head.add(lock);
+  const tip=mesh('cone',hairC,s*0.6,-1.62,0.12,0.16,0.45,0.18,0.88);tip.rotation.x=Math.PI;head.add(tip);
+ }
+ head.add(mesh('rbox',hairC,0,-0.75,-0.42,1.05,2.3,0.34,0.9));
+ for(const r of[0.6,-0.6]){const pin=mesh('box',0x14141a,-0.42,0.38,0.5,0.2,0.035,0.02,0.6);
+  pin.rotation.z=r;head.add(pin);}
+ const bow=group(0.34,0.78,-0.05);bow.rotation.z=-0.18;head.add(bow);
+ for(const s of[-1,1]){
+  const wing=mesh('cone',black,s*0.34,0.05,0,0.34,0.62,0.16,0.9);
+  wing.rotation.z=s*1.85;bow.add(wing);
+  const tailB=mesh('rbox',black,s*0.2,-0.42,-0.04,0.22,0.55,0.08,0.9);
+  tailB.rotation.z=s*0.25;bow.add(tailB);
+ }
+ bow.add(mesh('sph',0x2a2c36,0,0,0.06,0.15,0.15,0.12,0.8));
+ for(let i=0;i<5;i++)bow.add(mesh('sph',silver,-0.4+i*0.2,0.16,0.12,0.03,0.03,0.03,0.3,0.9));
+ for(const s of[-1,1])head.add(mesh('tor',silver,s*0.52,-0.18,0.1,0.07,0.07,0.3,0.3,0.9));
+}
+scene.add(vera);
+
+// ---------- HUD + subtítulos nítidos (2D) ----------
+const BARS={
+ '01 · CIUDAD':[['AGILIDAD',9,5],['TRÁFICO',9,4]],
+ '02 · CARRETERA':[['REBASES',5,9],['RITMO',6,9]],
+ '03 · CARTERA':[['GASOLINA',8,5],['MANTENIMIENTO',8,4]],
+ '04 · APRENDER':[['PERDONA',9,4],['CONTROL',8,5]],
+};
+function wrap(text,maxW,font){
+ ctx.font=font;const words=text.split(' ');const lines=[];let cur='';
+ for(const w of words){const t=cur?cur+' '+w:w;
+  if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}
+ if(cur)lines.push(cur);return lines;
+}
+function drawOverlay(seg){
+ const s=W/540;ctx.save();ctx.scale(s,s);
+ if(seg.hud){
+  ctx.fillStyle='rgba(10,12,22,0.82)';
+  ctx.strokeStyle=seg.hud.includes('300')?'#ffb03a':'#2ee6d6';ctx.lineWidth=3;
+  const bw=seg.hud.length>9?312:252;
+  ctx.beginPath();ctx.rect(22,54,bw,seg.bars?168:64);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.font='900 32px monospace';ctx.textAlign='left';
+  ctx.fillText(seg.hud,40,100);
+  if(seg.bars){
+   let y=130;
+   for(const [label,a,b] of BARS[seg.hud]){
+    ctx.font='700 18px monospace';ctx.fillStyle='#c9d2dc';ctx.fillText(label,40,y);
+    ctx.fillStyle='#2ee6d6';ctx.fillRect(40,y+7,a*12,10);
+    ctx.fillStyle='#ff4d8d';ctx.fillRect(40,y+21,b*12,10);
+    ctx.font='700 14px monospace';ctx.fillStyle='#2ee6d6';ctx.fillText('300',44+a*12,y+17);
+    ctx.fillStyle='#ff4d8d';ctx.fillText('600',44+b*12,y+31);
+    y+=52;
+   }
+  }
+ }
+ ctx.font='900 30px monospace';ctx.textAlign='center';
+ ctx.fillStyle='rgba(10,12,22,0.75)';ctx.fillRect(30,428,110,46);ctx.fillRect(400,428,110,46);
+ ctx.fillStyle='#2ee6d6';ctx.fillText('300',85,461);
+ ctx.fillStyle='#ff4d8d';ctx.fillText('600',455,461);
+ if(seg.text){
+  const font='800 31px sans-serif';
+  const lines=wrap(seg.text,392,font);
+  const bh=lines.length*40+26,by=798-bh;
+  ctx.fillStyle='rgba(8,9,16,0.82)';
+  ctx.beginPath();ctx.roundRect(20,by,428,bh,14);ctx.fill();
+  ctx.strokeStyle='rgba(255,176,58,0.85)';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.font=font;ctx.textAlign='left';
+  lines.forEach((l,i)=>ctx.fillText(l,38,by+44+i*40));
+ }
+ if(seg.card){
+  ctx.fillStyle='rgba(8,9,16,0.88)';ctx.beginPath();ctx.roundRect(45,300,450,240,18);ctx.fill();
+  ctx.strokeStyle='#ffb03a';ctx.lineWidth=4;ctx.stroke();
+  ctx.textAlign='center';ctx.fillStyle='#2ee6d6';ctx.font='900 76px monospace';
+  ctx.fillText('¿300',270,398);
+  ctx.fillStyle='#ffffff';ctx.font='900 40px monospace';ctx.fillText('O',270,448);
+  ctx.fillStyle='#ff4d8d';ctx.font='900 76px monospace';ctx.fillText('600?',270,522);
+ }
+ ctx.restore();
+}
+
+const POSES={
+ cross:[-0.55,-1.15,-1.5,0.55,-1.15,-1.5,0.12,0.03],
+ finger:[-0.25,-0.25,-0.5,0.85,-2.5,-0.25,-0.08,-0.04],
+ pointL:[-1.45,-0.35,-0.1,0.3,-0.3,-0.7,0,0.06],
+ pointR:[-0.3,-0.3,-0.7,1.45,-0.35,-0.1,0,-0.06],
+ open:[-0.95,-0.55,-0.35,0.95,-0.55,-0.35,-0.12,0],
+ shrug:[-1.15,-0.4,-1.9,1.15,-0.4,-1.9,0.18,0.07],
+ serious:[-0.35,-0.85,-1.2,0.35,-0.85,-1.2,0.32,0],
+ wink:[-0.5,-0.4,-1.6,0.75,-0.9,-0.4,-0.05,0.09],
+};
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const lerp=(a,b,k)=>a+(b-a)*k;
+function segAt(t){
+ let cur=TL[TL.length-1];
+ for(const s of TL)if(t>=s.start&&t<s.end){cur=s;break;}
+ return cur;
+}
+let camX=0;
+window.renderFrame=(lt)=>{
+ const t=OFFSET+lt;
+ const seg=segAt(Math.min(t,DUR-0.001));
+ const prev=TL[Math.max(0,TL.indexOf(seg)-1)]||seg;
+ const k=ease((t-seg.start)/0.45);
+ const P=POSES[seg.pose]||POSES.open,PP=POSES[prev.pose]||P;
+ const v=P.map((x,i)=>lerp(PP[i],x,k));
+ const talk=(t>=seg.voiceStart&&t<seg.voiceStart+seg.voiceDur)
+  ?Math.abs(Math.sin(t*13.5))*0.75+Math.abs(Math.sin(t*7.3))*0.35:0;
+ armL.rotation.set(v[1],0,v[0]);foreL.rotation.x=v[2];
+ armR.rotation.set(v[4],0,v[3]);foreR.rotation.x=v[5];
+ browL.rotation.z=v[6];browR.rotation.z=-v[6];
+ browL.position.y=0.32+v[6]*0.12;browR.position.y=0.32+v[6]*0.12;
+ head.rotation.z=v[7]+Math.sin(t*1.7)*0.02;
+ head.rotation.y=Math.sin(t*0.9)*0.05;
+ head.position.y=3.42+Math.sin(t*2.2)*0.025;
+ bodyG.position.y=Math.sin(t*2.2)*0.03;
+ bodyG.rotation.y=Math.sin(t*0.8)*0.04;
+ mouth.scale.set(0.07,0.024+talk*0.042,0.04);
+ const blink=(t%3.4)>3.26?0.12:1;
+ const winkEye=seg.pose==='wink'&&k>0.6?0.12:1;
+ eyeL.scale.y=blink;eyeR.scale.y=Math.min(blink,winkEye);
+ const f300=seg.focus==='300'||seg.focus==='both'?1:0.25;
+ const f600=seg.focus==='600'||seg.focus==='both'?1:0.25;
+ const pulse=1+Math.sin(t*5)*0.05;
+ ring300.scale.set(1.25*pulse*f300+0.3,1.25*pulse*f300+0.3,0.1);
+ ring600.scale.set(1.25*pulse*f600+0.3,1.25*pulse*f600+0.3,0.1);
+ bike300.position.y=0.08+(f300>0.5?Math.abs(Math.sin(t*6))*0.045:0);
+ bike600.position.y=0.08+(f600>0.5?Math.abs(Math.sin(t*6+1))*0.045:0);
+ neonL.intensity=14+22*f300;neonR.intensity=14+22*f600;
+ const pan=seg.focus==='300'?-0.55:seg.focus==='600'?0.55:0;
+ camX=lerp(camX,pan,0.08);
+ camera.position.set(camX,3.15+Math.sin(t*0.7)*0.08,10.3-Math.min(t/DUR,1)*0.6);
+ camera.lookAt(camX*0.4,2.15,-0.4);
+ renderer.setRenderTarget(rt);renderer.render(scene,camera);
+ renderer.setRenderTarget(null);renderer.render(quadScene,quadCam);
+ ctx.drawImage(renderer.domElement,0,0,W,H);
+ drawOverlay(seg);
+ return out.toDataURL('image/jpeg',0.9);
+};
+window.ready=true;
+</script></body></html>

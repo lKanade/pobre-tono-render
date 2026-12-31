@@ -1,0 +1,60 @@
+{
+ "sketch": "motos-300-vs-600",
+ "descripcion": "Prueba motos: «¿300 o 600? Solo puedes elegir una», presentadora original Vera, pixel art, 90 s, 9 escenas en paralelo.",
+ "escenas": [
+  {
+   "id": "escena1",
+   "html": "escena.html?escena=1",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena2",
+   "html": "escena.html?escena=2",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena3",
+   "html": "escena.html?escena=3",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena4",
+   "html": "escena.html?escena=4",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena5",
+   "html": "escena.html?escena=5",
+   "duracion": 10.0,
+   "fps": 24
+  },
+  {
+   "id": "escena6",
+   "html": "escena.html?escena=6",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena7",
+   "html": "escena.html?escena=7",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena8",
+   "html": "escena.html?escena=8",
+   "duracion": 9.99,
+   "fps": 24
+  },
+  {
+   "id": "escena9",
+   "html": "escena.html?escena=9",
+   "duracion": 9.99,
+   "fps": 24
+  }
+ ]
+}
