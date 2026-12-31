@@ -79,7 +79,7 @@ jobs:
           echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
           "$CHROME" --version
       - name: Asegurar FFmpeg
-        run: ffmpeg -version | head -1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+        run: ffmpeg -version >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Renderizar escena
         run: |
           node motor/render.mjs \
@@ -98,47 +98,3 @@ jobs:
   unir:
     name: Unir parciales y audio
     needs: [preparar, render]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Descargar parciales
-        uses: actions/download-artifact@v4
-        with:
-          pattern: parcial-*
-          path: parciales
-          merge-multiple: true
-      - name: Asegurar FFmpeg
-        run: ffmpeg -version | head -1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-      - name: Concatenar en orden y mezclar audio si existe
-        run: |
-          python3 - <<'PY'
-          import json, os, subprocess, glob
-          sketch = os.environ["SKETCH"]
-          with open(f"sketches/{sketch}/escenas.json") as f:
-              datos = json.load(f)
-          escenas = datos["escenas"] if isinstance(datos, dict) else datos
-          with open("lista.txt", "w") as f:
-              for e in escenas:
-                  f.write(f"file 'parciales/{e['id']}.mp4'\n")
-          # Escala final a 720x1280 (si el render fue a 540x960, sube suave)
-          subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "lista.txt",
-                          "-vf", "scale=720:1280:flags=lanczos",
-                          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
-                          "sin-audio.mp4"], check=True)
-          audios = sorted(glob.glob(f"sketches/{sketch}/audio.*"))
-          if audios:
-              subprocess.run(["ffmpeg", "-y", "-i", "sin-audio.mp4", "-i", audios[0],
-                              "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                              "-c:a", "aac", "-shortest", f"{sketch}-final.mp4"], check=True)
-          else:
-              os.rename("sin-audio.mp4", f"{sketch}-final.mp4")
-          print("Final:", f"{sketch}-final.mp4")
-          PY
-          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 "$SKETCH-final.mp4"
-      - name: Subir MP4 final
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.SKETCH }}-final
-          path: ${{ env.SKETCH }}-final.mp4
-          if-no-files-found: error
-          retention-days: 14
