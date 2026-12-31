@@ -57,15 +57,42 @@ function chromePath() {
   return undefined; // puppeteer-core buscará en el PATH
 }
 
-const browser = await puppeteer.launch({
-  executablePath: chromePath(),
-  headless: 'new',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader',
-         '--enable-unsafe-swiftshader', `--window-size=${W + 40},${H + 60}`, '--hide-scrollbars'],
-});
+// El workflow instala chrome-headless-shell: ese binario solo soporta el
+// headless clásico ('shell'), no '--headless=new'. Con Chrome completo va
+// headless:true. Se prueban variantes en orden y se imprime el error real
+// de cada intento para que el log de Actions diga la causa, no un genérico.
+const exe = chromePath();
+const esShell = !!exe && exe.includes('headless-shell');
+const baseArgs = ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
+  '--disable-gpu', '--use-gl=angle', '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader', `--window-size=${W + 40},${H + 60}`, '--hide-scrollbars'];
+const intentos = esShell
+  ? [{ headless: 'shell', args: baseArgs },
+     { headless: true, args: baseArgs },
+     { headless: 'shell', args: baseArgs.filter(a => a !== '--disable-gpu') }]
+  : [{ headless: true, args: baseArgs },
+     { headless: 'shell', args: baseArgs }];
+console.log(`Chromium: ${exe || '(PATH)'} shell=${esShell}`);
+let browser = null, ultimoError = null;
+for (const intento of intentos) {
+  try {
+    browser = await puppeteer.launch({ executablePath: exe, dumpio: true, ...intento });
+    console.log(`Lanzado con headless=${JSON.stringify(intento.headless)}`);
+    break;
+  } catch (e) {
+    ultimoError = e;
+    console.error(`Fallo lanzando con headless=${JSON.stringify(intento.headless)}: ${e.message}`);
+  }
+}
+if (!browser) {
+  console.error('No se pudo lanzar Chromium. Último error:', ultimoError && ultimoError.stack);
+  process.exit(1);
+}
 const page = await browser.newPage();
 await page.setViewport({ width: W, height: H });
 page.on('pageerror', e => console.error('[pageerror]', e.message));
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error(`[console.${m.type()}]`, m.text()); });
+page.on('requestfailed', r => console.error('[requestfailed]', r.url(), r.failure() && r.failure().errorText));
 
 const relHtml = path.relative(repoDir, path.join(sketchDir, escena.html.split('?')[0]));
 const query = escena.html.includes('?') ? escena.html.split('?')[1] + '&' : '';
