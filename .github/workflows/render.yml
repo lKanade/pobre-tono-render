@@ -7,6 +7,7 @@ on:
   push:
     branches: [main]
     paths: ["motor/**", "sketches/prueba/**", ".github/workflows/render.yml", "package.json", "package-lock.json"]
+permissions: {contents: write}
 env:
   SKETCH: ${{ inputs.sketch || 'prueba' }}
   RESOLUCION: ${{ inputs.resolucion || '540x960' }}
@@ -58,6 +59,7 @@ jobs:
         run: ffmpeg -version >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Concatenar en orden y mezclar audio si existe
         run: |
+          if [ -f "sketches/$SKETCH/audio-base64.txt" ]; then base64 -d "sketches/$SKETCH/audio-base64.txt" > "sketches/$SKETCH/audio.mp3"; fi
           python3 - <<'PY'
           import json, os, subprocess, glob
           sketch = os.environ["SKETCH"]
@@ -75,3 +77,9 @@ jobs:
           ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 "$SKETCH-final.mp4"
       - uses: actions/upload-artifact@v4
         with: {name: "${{ env.SKETCH }}-final", path: "${{ env.SKETCH }}-final.mp4", if-no-files-found: error, retention-days: 14}
+      - name: Publicar MP4 en Release publico
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          TAG="render-$SKETCH-${{ github.run_id }}"
+          gh release create "$TAG" "$SKETCH-final.mp4" --repo "${{ github.repository }}" --title "$SKETCH final" --notes "Render automatico de $SKETCH. Descarga directa sin login: https://github.com/${{ github.repository }}/releases/download/$TAG/$SKETCH-final.mp4"
+          echo "URL publica: https://github.com/${{ github.repository }}/releases/download/$TAG/$SKETCH-final.mp4"
