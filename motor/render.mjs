@@ -120,6 +120,19 @@ await page.waitForFunction('window.ready === true', { timeout: 30000 });
 anotar('notice', 'etapa', 'escena lista');
 
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
+// El runner de Actions no trae ffmpeg y el paso «Asegurar FFmpeg» del
+// workflow enmascara el fallo (ffmpeg -version | head siempre sale 0),
+// así que aquí se instala si falta. Cuando el workflow se corrija,
+// esto queda como red de seguridad y no se ejecuta.
+{
+  const { execFileSync, execSync } = await import('child_process');
+  try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); }
+  catch {
+    anotar('notice', 'ffmpeg', 'no encontrado, instalando con apt');
+    console.log('ffmpeg no encontrado, instalando...');
+    execSync('sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg', { stdio: 'inherit' });
+  }
+}
 const ff = spawn('ffmpeg', ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
   '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-r', String(fps), outFile],
   { stdio: ['pipe', 'inherit', 'inherit'] });
