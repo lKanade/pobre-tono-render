@@ -1,0 +1,44 @@
+«Cuando tu novia dice: solo voy por una cosa» — Toño y Maru
+Sketch hora por hora, motor mejorado (Three.js), render en GitHub Actions.
+Marcador final: TOÑO 0 — MARU 3.
+
+OJO AL ORDEN: en @tonoymaru ya está subido «Elige tú la película» (marcador
+0–2), pero «No tengo hambre» (0–1) aún no. Sube primero «No tengo hambre» y
+después este, para que el marcador se lea 1, 2, 3.
+
+GUION
+6:00 p. m. Maru: «Solo voy por una cosa, amor. Rapidísimo».
+6:10 En el súper. Toño: «¿Agarro carrito o canasta?» Maru: «Canasta. Es una sola cosa».
+6:20 Maru: «Mira, amor: está en oferta. Hay que aprovechar».
+6:25 Una oferta. Luego otra. Y otra, cabrón.
+6:30 Toño: «¿Y la cosa que venías a comprar?» Maru: «Ahorita la agarro».
+6:35 La canasta ya era carrito, lleno hasta arriba.
+6:40 Toño: «No mames, amor. Esto ya parece mudanza».
+6:50 En la caja: total $1,847. Toño: «¿Mil ochocientos? ¿Por una cosa?»
+6:55 Maru: «Pero ahorramos un montón, amor».
+7:10 Ya en casa, Maru: «Ay, amor... se me olvidó la cosa».
+Remate: Toño pagó todo, cargó todo... y la cosa nunca llegó.
+Marcador: TOÑO 0 — MARU 3.
+
+DESCRIPCIÓN PARA COPIAR:
+«Solo voy por una cosa» 😌 Ajá, sí, cómo no… 🛒
+Toño y Maru, sketches de pareja hora por hora. Marcador: Toño 0 — Maru 3 😂
+#parejas #humor #novios #tonoyMaru #animacion #mexico
+
+COMENTARIO FIJADO:
+Etiqueta a la que va por UNA cosa y sale con el carrito lleno 🛒👇
+Marcador: Toño 0 — Maru 3. ¿Algún día ganará Toño?
+
+RENDER EN GITHUB (para recibir el video aquí en el chat)
+1. Entra a github.com/lKanade/pobre-tono-render → pestaña Actions.
+2. Columna izquierda: «Render sketch» → botón «Run workflow».
+3. En el campo sketch BORRA «prueba» y escribe: solo-una-cosa
+   En resolucion deja: 540x960
+4. Dale «Run workflow» y avísale a Muse «ya». Muse vigila el render
+   (9 escenas en paralelo, unos 6 minutos como salida-300), baja el MP4
+   del Release y te lo pasa aquí adjunto. No descargas nada tú.
+
+SUBIDA
+- Manual desde la app en @tonoymaru, con etiqueta de contenido generado
+  con IA activada. No programar ni subir en automático.
+- Primero «No tengo hambre» (0–1), después este (0–3).

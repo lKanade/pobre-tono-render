@@ -1,0 +1,60 @@
+{
+ "sketch": "solo-una-cosa",
+ "descripcion": "Toño y Maru: «Solo voy por una cosa», hora por hora, 90 s, motor mejorado, 9 escenas en paralelo. Marcador TOÑO 0 — MARU 3.",
+ "escenas": [
+  {
+   "id": "escena1",
+   "html": "escena.html?escena=1",
+   "duracion": 10.05,
+   "fps": 24
+  },
+  {
+   "id": "escena2",
+   "html": "escena.html?escena=2",
+   "duracion": 10.06,
+   "fps": 24
+  },
+  {
+   "id": "escena3",
+   "html": "escena.html?escena=3",
+   "duracion": 10.05,
+   "fps": 24
+  },
+  {
+   "id": "escena4",
+   "html": "escena.html?escena=4",
+   "duracion": 10.05,
+   "fps": 24
+  },
+  {
+   "id": "escena5",
+   "html": "escena.html?escena=5",
+   "duracion": 10.06,
+   "fps": 24
+  },
+  {
+   "id": "escena6",
+   "html": "escena.html?escena=6",
+   "duracion": 10.05,
+   "fps": 24
+  },
+  {
+   "id": "escena7",
+   "html": "escena.html?escena=7",
+   "duracion": 10.05,
+   "fps": 24
+  },
+  {
+   "id": "escena8",
+   "html": "escena.html?escena=8",
+   "duracion": 10.06,
+   "fps": 24
+  },
+  {
+   "id": "escena9",
+   "html": "escena.html?escena=9",
+   "duracion": 10.05,
+   "fps": 24
+  }
+ ]
+}
