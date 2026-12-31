@@ -1,100 +1,77 @@
 name: Render sketch
-
-# Renderiza un sketch escena por escena EN PARALELO (un job por escena)
-# y une los parciales en un MP4 final que queda como artefacto del run.
-#
-# Manual: Actions -> Render sketch -> Run workflow -> sketch + resolución.
-# Automático: al subir cambios del motor o del sketch de prueba se valida
-# el pipeline completo con sketches/prueba a 540x960.
-
 on:
   workflow_dispatch:
     inputs:
-      sketch:
-        description: "Nombre del sketch (carpeta en sketches/)"
-        required: true
-        default: "prueba"
-        type: string
-      resolucion:
-        description: "Resolución de render por escena"
-        required: true
-        default: "540x960"
-        type: choice
-        options:
-          - "540x960"
-          - "720x1280"
+      sketch: {description: "Sketch en sketches/", required: true, default: "prueba", type: string}
+      resolucion: {description: "Resolución", required: true, default: "540x960", type: choice, options: ["540x960", "720x1280"]}
   push:
     branches: [main]
-    paths:
-      - "motor/**"
-      - "sketches/prueba/**"
-      - ".github/workflows/render.yml"
-      - "package.json"
-      - "package-lock.json"
-
+    paths: ["motor/**", "sketches/prueba/**", ".github/workflows/render.yml", "package.json", "package-lock.json"]
 env:
   SKETCH: ${{ inputs.sketch || 'prueba' }}
   RESOLUCION: ${{ inputs.resolucion || '540x960' }}
-
 jobs:
   preparar:
     name: Preparar matriz de escenas
     runs-on: ubuntu-latest
-    outputs:
-      escenas: ${{ steps.matriz.outputs.escenas }}
+    outputs: {escenas: "${{ steps.matriz.outputs.escenas }}"}
     steps:
       - uses: actions/checkout@v4
       - id: matriz
-        name: Leer sketches/<sketch>/escenas.json
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
-          sketch = os.environ["SKETCH"]
-          with open(f"sketches/{sketch}/escenas.json") as f:
-              datos = json.load(f)
+          datos = json.load(open(f"sketches/{os.environ['SKETCH']}/escenas.json"))
           escenas = datos["escenas"] if isinstance(datos, dict) else datos
           print("escenas=" + json.dumps([e["id"] for e in escenas]))
           PY
-
   render:
     name: Render ${{ matrix.escena }}
     needs: preparar
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        escena: ${{ fromJSON(needs.preparar.outputs.escenas) }}
+    strategy: {fail-fast: false, matrix: {escena: "${{ fromJSON(needs.preparar.outputs.escenas) }}"}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Instalar dependencias
-        run: npm ci --no-audit --no-fund
+        with: {node-version: 22, cache: npm}
+      - run: npm ci --no-audit --no-fund
       - name: Instalar Chromium headless
         run: |
           npx --yes @puppeteer/browsers install chrome-headless-shell@stable --path "$HOME/.cache/puppeteer"
           CHROME=$(find "$HOME/.cache/puppeteer" -name chrome-headless-shell -type f | head -1)
-          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
-          "$CHROME" --version
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"; "$CHROME" --version
       - name: Asegurar FFmpeg
         run: ffmpeg -version >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Renderizar escena
-        run: |
-          node motor/render.mjs \
-            --sketch "sketches/$SKETCH" \
-            --escena "${{ matrix.escena }}" \
-            --res "$RESOLUCION" \
-            --out "out/${{ matrix.escena }}.mp4"
-      - name: Subir MP4 parcial
-        uses: actions/upload-artifact@v4
-        with:
-          name: parcial-${{ matrix.escena }}
-          path: out/${{ matrix.escena }}.mp4
-          if-no-files-found: error
-          retention-days: 7
-
+        run: node motor/render.mjs --sketch "sketches/$SKETCH" --escena "${{ matrix.escena }}" --res "$RESOLUCION" --out "out/${{ matrix.escena }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with: {name: "parcial-${{ matrix.escena }}", path: "out/${{ matrix.escena }}.mp4", if-no-files-found: error, retention-days: 7}
   unir:
     name: Unir parciales y audio
     needs: [preparar, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "parcial-*", path: parciales, merge-multiple: true}
+      - name: Asegurar FFmpeg
+        run: ffmpeg -version >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Concatenar en orden y mezclar audio si existe
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, glob
+          sketch = os.environ["SKETCH"]
+          datos = json.load(open(f"sketches/{sketch}/escenas.json"))
+          escenas = datos["escenas"] if isinstance(datos, dict) else datos
+          open("lista.txt", "w").write("".join(f"file 'parciales/{e['id']}.mp4'\n" for e in escenas))
+          subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "lista.txt", "-vf", "scale=720:1280:flags=lanczos", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "sin-audio.mp4"], check=True)
+          audios = sorted(glob.glob(f"sketches/{sketch}/audio.*"))
+          if audios:
+              subprocess.run(["ffmpeg", "-y", "-i", "sin-audio.mp4", "-i", audios[0], "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-shortest", f"{sketch}-final.mp4"], check=True)
+          else:
+              os.rename("sin-audio.mp4", f"{sketch}-final.mp4")
+          print("Final:", f"{sketch}-final.mp4")
+          PY
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 "$SKETCH-final.mp4"
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ env.SKETCH }}-final", path: "${{ env.SKETCH }}-final.mp4", if-no-files-found: error, retention-days: 14}
