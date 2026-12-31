@@ -1,0 +1,92 @@
+// Renderiza UNA escena de un sketch con Three.js + Chromium headless (SwiftShader)
+// y la codifica a MP4 parcial con FFmpeg.
+//
+// Uso:
+//   node motor/render.mjs --sketch sketches/prueba --escena escena1 \
+//        --res 540x960 --out out/escena1.mp4
+//
+// Contrato de la página de escena (HTML):
+//   - window.ready === true cuando la escena está lista
+//   - window.renderFrame(t) -> dataURL PNG del fotograma en el tiempo t (segundos,
+//     tiempo local de la escena, 0..duracion). Puede ser async.
+//   - La página recibe ?w=<ancho>&h=<alto> y debe crear el canvas a ese tamaño.
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { spawn } from 'child_process';
+import { fileURLToPath } from 'url';
+import puppeteer from 'puppeteer-core';
+
+const repoDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const args = {};
+for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+
+const sketchDir = path.resolve(repoDir, args.sketch || 'sketches/prueba');
+const escenaId = args.escena;
+const [W, H] = (args.res || '540x960').split('x').map(Number);
+const outFile = path.resolve(repoDir, args.out || `out/${escenaId}.mp4`);
+
+const manifiesto = JSON.parse(fs.readFileSync(path.join(sketchDir, 'escenas.json'), 'utf8'));
+const escenas = manifiesto.escenas || manifiesto;
+const escena = escenas.find(e => e.id === escenaId);
+if (!escena) { console.error(`Escena no encontrada: ${escenaId}`); process.exit(1); }
+const fps = escena.fps || 24;
+const duracion = escena.duracion;
+const totalFrames = Math.round(fps * duracion);
+
+// Servidor estático del repo (la escena importa three desde /node_modules)
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const server = http.createServer((req, res) => {
+  const p = path.join(repoDir, decodeURIComponent(req.url.split('?')[0]));
+  if (!p.startsWith(repoDir) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const cache = path.join(process.env.HOME || '', '.cache/puppeteer/chrome-headless-shell');
+  if (fs.existsSync(cache)) {
+    for (const v of fs.readdirSync(cache)) {
+      const p = path.join(cache, v, 'chrome-headless-shell-linux64/chrome-headless-shell');
+      if (fs.existsSync(p)) return p;
+    }
+  }
+  return undefined; // puppeteer-core buscará en el PATH
+}
+
+const browser = await puppeteer.launch({
+  executablePath: chromePath(),
+  headless: 'new',
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader',
+         '--enable-unsafe-swiftshader', `--window-size=${W + 40},${H + 60}`, '--hide-scrollbars'],
+});
+const page = await browser.newPage();
+await page.setViewport({ width: W, height: H });
+page.on('pageerror', e => console.error('[pageerror]', e.message));
+
+const relHtml = path.relative(repoDir, path.join(sketchDir, escena.html.split('?')[0]));
+const query = escena.html.includes('?') ? escena.html.split('?')[1] + '&' : '';
+await page.goto(`http://127.0.0.1:${port}/${relHtml}?${query}w=${W}&h=${H}`, { waitUntil: 'load', timeout: 60000 });
+await page.waitForFunction('window.ready === true', { timeout: 30000 });
+
+fs.mkdirSync(path.dirname(outFile), { recursive: true });
+const ff = spawn('ffmpeg', ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
+  '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-r', String(fps), outFile],
+  { stdio: ['pipe', 'inherit', 'inherit'] });
+
+const t0 = Date.now();
+for (let i = 0; i < totalFrames; i++) {
+  const dataUrl = await page.evaluate(t => window.renderFrame(t), i / fps);
+  const buf = Buffer.from(dataUrl.split(',')[1], 'base64');
+  if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
+  if (i % 24 === 0) console.log(`frame ${i + 1}/${totalFrames}  ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+}
+ff.stdin.end();
+await new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error(`ffmpeg salió con ${c}`))));
+await browser.close();
+server.close();
+const el = (Date.now() - t0) / 1000;
+console.log(`LISTO ${escenaId}: ${totalFrames} frames (${duracion}s a ${fps}fps, ${W}x${H}) en ${el.toFixed(1)}s -> ${outFile}`);

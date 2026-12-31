@@ -1,0 +1,1 @@
+{"descripcion":"Sketch mínimo para validar el pipeline: 2 escenas de 3 s en paralelo.","escenas":[{"duracion":3,"fps":24,"html":"escena.html?escena=1","id":"escena1"},{"duracion":3,"fps":24,"html":"escena.html?escena=2","id":"escena2"}],"sketch":"prueba"}

@@ -1,0 +1,1 @@
+{"dependencies":{"puppeteer-core":"^26.3.0","three":"^0.188.0"},"description":"Base de render en GitHub Actions para los sketches de pareja Pobre Toño (Three.js, escenas en paralelo)","name":"pobre-tono-render","private":true,"type":"module","version":"1.0.0"}
